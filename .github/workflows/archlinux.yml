@@ -1,0 +1,98 @@
+name: Build & Release Arch Linux Package
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-arch:
+    name: Build Arch Package (.pkg.tar.zst)
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Update Arch keyring and base system
+        run: |
+          pacman -Sy --noconfirm archlinux-keyring
+          pacman -Syu --noconfirm
+
+      - name: Create non-root builder user
+        run: |
+          useradd -m -G wheel builder
+          echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
+          chmod 440 /etc/sudoers.d/builder
+
+      - name: Build .pkg.tar.zst with makepkg
+        run: |
+          mkdir -p /tmp/build
+          cp -a "${GITHUB_WORKSPACE}/." /tmp/build/
+
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG_VER="${GITHUB_REF_NAME#v}"
+            PKG_VER="${TAG_VER//-/_}"
+            sed -i "s/^pkgver=.*/pkgver=${PKG_VER}/" /tmp/build/PKGBUILD
+          fi
+
+          chown -R builder:builder /tmp/build
+          su - builder -c 'cd /tmp/build && makepkg -sf --noconfirm'
+
+          MAIN_PKG=$(find /tmp/build -maxdepth 1 -name 'powerqt-*.pkg.tar.zst' ! -name 'powerqt-debug-*.pkg.tar.zst' | head -n 1)
+          if [ -z "$MAIN_PKG" ]; then
+            echo "Error: built powerqt package not found" >&2
+            exit 1
+          fi
+
+          mkdir -p "${GITHUB_WORKSPACE}/dist"
+          cp "$MAIN_PKG" "${GITHUB_WORKSPACE}/dist/"
+          cp "$MAIN_PKG" "${GITHUB_WORKSPACE}/dist/powerqt-x86_64.pkg.tar.zst"
+
+      - name: Inspect built package
+        run: |
+          ls -lh "${GITHUB_WORKSPACE}/dist/"
+          for pkg in "${GITHUB_WORKSPACE}"/dist/*.pkg.tar.zst; do
+            echo "=== Package info: $pkg ==="
+            pacman -Qip "$pkg"
+            pacman -Qlp "$pkg"
+          done
+
+      - name: Upload Arch package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: powerqt-archlinux-x86_64
+          path: dist/*.pkg.tar.zst
+          if-no-files-found: error
+
+  release:
+    name: Publish Arch Package to GitHub Release
+    needs: build-arch
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download built Arch package
+        uses: actions/download-artifact@v4
+        with:
+          name: powerqt-archlinux-x86_64
+          path: dist
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: dist/*.pkg.tar.zst

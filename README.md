@@ -24,6 +24,22 @@ By setting charge thresholds (e.g., 60% or 80%), you can significantly reduce ba
 
 ---
 
+## Installation (Arch Linux)
+
+Install or update the latest release directly with a single command:
+
+```bash
+curl -fsSL -o /tmp/powerqt-x86_64.pkg.tar.zst https://github.com/AumPauskar/powerqt/releases/latest/download/powerqt-x86_64.pkg.tar.zst && sudo pacman -U /tmp/powerqt-x86_64.pkg.tar.zst && rm -f /tmp/powerqt-x86_64.pkg.tar.zst
+```
+
+Alternatively, download the `.pkg.tar.zst` package from the [Releases](https://github.com/AumPauskar/powerqt/releases) page and install it manually:
+
+```bash
+sudo pacman -U ~/Downloads/powerqt-*.pkg.tar.zst
+```
+
+---
+
 ## Prerequisites
 
 Ensure the following dependencies are installed on your Linux distribution:
