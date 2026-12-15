@@ -1,0 +1,10 @@
+[Unit]
+Description=Apply saved PowerQt battery charge threshold
+After=systemd-modules-load.service local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=@CMAKE_INSTALL_FULL_BINDIR@/powerqt --apply
+
+[Install]
+WantedBy=multi-user.target

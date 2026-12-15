@@ -18,9 +18,10 @@ By setting charge thresholds (e.g., 60% or 80%), you can significantly reduce ba
   - Folder chooser to browse and select battery sysfs directories.
   - Manual overrides for specific sysfs file paths (`capacity`, `status`, `charge_control_end_threshold`).
   - Persistent settings stored in `config.json`.
-- **Permission Handling**:
+- **Permission Handling & Boot Persistence**:
   - Direct write support with seamless `udev` integration (no password prompts).
   - Built-in Polkit (`pkexec`) graphical fallback prompt if write permissions are not pre-configured.
+  - Automatic boot-time restoration via an installed `powerqt.service` systemd unit and `multi-user.target.wants` symlink (`powerqt --apply`), re-applying the previously set charge limit from `/var/lib/powerqt/config.json`.
 
 ---
 
@@ -114,7 +115,10 @@ PowerQt automatically looks for `config.json` in:
 1. The current working directory
 2. The same directory as the executable (`./build-release/config.json`)
 3. The parent directory of the executable
-4. Built-in defaults (`/sys/class/power_supply/BAT1/` or `BAT0`)
+4. User configuration (`~/.config/powerqt/config.json`)
+5. System boot state (`/var/lib/powerqt/config.json`)
+6. System data (`<prefix>/share/powerqt/config.json`)
+7. Built-in defaults (`/sys/class/power_supply/BAT1/` or `BAT0`)
 
 To keep your custom configuration bundled with the portable binary, copy `config.json` next to the executable:
 ```bash

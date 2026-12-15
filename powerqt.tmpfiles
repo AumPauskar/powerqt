@@ -1,0 +1,2 @@
+d /var/lib/powerqt 0755 root root -
+f /var/lib/powerqt/config.json 0666 root root -

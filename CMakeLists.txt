@@ -26,6 +26,8 @@ target_link_libraries(powerqt
 
 include(GNUInstallDirs)
 
+configure_file(powerqt.service.in ${CMAKE_CURRENT_BINARY_DIR}/powerqt.service @ONLY)
+
 install(TARGETS powerqt
     BUNDLE DESTINATION .
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
@@ -41,3 +43,20 @@ install(FILES
     powerqt.desktop
     DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
 )
+
+install(FILES
+    ${CMAKE_CURRENT_BINARY_DIR}/powerqt.service
+    DESTINATION lib/systemd/system
+)
+
+install(FILES
+    powerqt.tmpfiles
+    DESTINATION lib/tmpfiles.d
+    RENAME powerqt.conf
+)
+
+install(CODE "
+    set(_wants_dir \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/lib/systemd/system/multi-user.target.wants\")
+    file(MAKE_DIRECTORY \"\${_wants_dir}\")
+    file(CREATE_LINK \"../powerqt.service\" \"\${_wants_dir}/powerqt.service\" SYMBOLIC)
+")

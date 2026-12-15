@@ -15,11 +15,15 @@
 #include <QStandardPaths>
 #include <QTimer>
 
-MainWindow::MainWindow(QWidget *parent)
+MainWindow::MainWindow(QWidget *parent, const QString &configPath)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+
+    if (!configPath.isEmpty()) {
+        m_battery.loadConfig(configPath);
+    }
 
     updateBatteryInfo();
     loadSettingsToUi();
